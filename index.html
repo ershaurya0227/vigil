@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vigil — The Pulse of Your Systems</title>
+<meta name="description" content="Vigil is an uptime instrument: live browser probes, a heartbeat signal trace, incident lifecycle, SLO error budgets and a public status view.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bone:#F4F1EA; --bone2:#ECE7DB; --ink:#111310; --ink2:#3C3F3A; --mute:#6E6A5E;
+  --red:#E63A1E; --red-dk:#B92A12; --green:#176B3A; --amber:#8A5A00; --amber-br:#C98A12;
+  --hair:rgba(17,19,16,.22); --hair2:rgba(17,19,16,.12);
+  --disp:"Archivo","Arial Narrow",Helvetica,Arial,sans-serif;
+  --grot:"Space Grotesk","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bone);color:var(--ink);font:400 15px/1.5 var(--grot);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+::selection{background:var(--red);color:#fff}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.lbl{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);font-weight:500}
+.wrap{max-width:1560px;margin:0 auto;padding:0 clamp(16px,3.2vw,48px)}
+.topbar{border-bottom:2px solid var(--ink);position:sticky;top:0;background:var(--bone);z-index:40}
+.topbar-in{display:flex;align-items:stretch;min-height:58px}
+.brand{display:flex;align-items:center;gap:12px;padding-right:22px;border-right:1px solid var(--hair)}
+.brand svg{display:block}
+.brand b{font:900 21px/1 var(--disp);letter-spacing:.04em}
+.brand b i{font-style:normal;color:var(--red)}
+.brand small{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.3em;color:var(--mute);margin-top:3px}
+nav.main{display:flex;align-items:stretch;margin-left:8px}
+nav.main button{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:0 16px;border-right:1px solid var(--hair2);position:relative;color:var(--ink2);white-space:nowrap}
+nav.main button:hover{color:var(--ink)}
+nav.main button.on{color:var(--ink);font-weight:600}
+nav.main button.on::after{content:"";position:absolute;left:16px;right:16px;bottom:-2px;height:4px;background:var(--red)}
+nav.main .ct{color:var(--red);font-weight:600}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:14px;padding-left:16px}
+.clock{font-family:var(--mono);font-size:12px;text-align:right;line-height:1.25}
+.clock small{display:block;font-size:8.5px;letter-spacing:.24em;color:var(--mute)}
+.kbd-btn{font-family:var(--mono);font-size:11px;border:1px solid var(--ink);padding:8px 11px}
+.kbd-btn:hover{background:var(--ink);color:var(--bone)}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;padding:12px 18px;border:1.5px solid var(--ink);background:transparent;transition:background .12s,color .12s;white-space:nowrap}
+.btn:hover{background:var(--ink);color:var(--bone)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.red:hover{background:var(--red-dk);border-color:var(--red-dk)}
+.btn.sm{padding:8px 12px;font-size:10px}
+.btn.ghost-bone{border-color:rgba(244,241,234,.5);color:var(--bone)}
+.btn.ghost-bone:hover{background:var(--bone);color:var(--ink)}
+.btn.danger:hover{background:var(--red);border-color:var(--red);color:#fff}
+.hero{padding:clamp(28px,4.5vw,64px) 0 0}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:clamp(24px,4vw,72px);align-items:end}
+.eyebrow{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.eyebrow .rule{height:1px;background:var(--ink);flex:0 0 56px}
+.eyebrow .dot{width:9px;height:9px;background:var(--green);border-radius:50%;animation:blink 1.6s infinite;flex:0 0 9px}
+.eyebrow .dot.down{background:var(--red)} .eyebrow .dot.deg{background:var(--amber-br)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+h1.giant{font:900 clamp(76px,12.5vw,196px)/.82 var(--disp);letter-spacing:-.025em;text-transform:uppercase}
+h1.giant .per{color:var(--red)}
+h1.giant .thin{display:block;color:transparent;-webkit-text-stroke:2.5px var(--ink)}
+.hero-sub{margin-top:22px;max-width:620px;font-size:clamp(16px,1.5vw,19px);line-height:1.45;color:var(--ink2)}
+.hero-sub b{color:var(--ink)}
+.meta-col{border-top:2px solid var(--ink)}
+.meta-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:11px 0;border-bottom:1px solid var(--hair)}
+.meta-row .v{font-family:var(--mono);font-size:15px;font-weight:600;text-align:right}
+.meta-row .v small{color:var(--mute);font-weight:400;font-size:11px}
+.tag{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;border:1px solid var(--ink);padding:2px 7px;vertical-align:2px;margin-left:8px}
+.tag.red{border-color:var(--red);color:var(--red-dk)}
+.pulse-zone{margin-top:clamp(26px,3.5vw,48px);border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.pulse-head{display:flex;justify-content:space-between;align-items:center;padding:10px 0 0;gap:16px;flex-wrap:wrap}
+.pulse-head .sig{display:flex;align-items:center;gap:10px}
+.pulse-head .sig .sq{width:10px;height:10px;background:var(--red)}
+#pulse{display:block;width:100%;height:190px}
+.pulse-foot{display:flex;justify-content:space-between;padding:0 0 10px;gap:16px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:2px solid var(--ink)}
+.stat{padding:20px 22px 18px;border-right:1px solid var(--hair)}
+.stat:first-child{padding-left:0}
+.stat:last-child{border-right:0}
+.stat .num{font:800 clamp(40px,4.6vw,68px)/1 var(--disp);letter-spacing:-.02em}
+.stat .num small{font-size:.42em;color:var(--mute);font-weight:700}
+.stat .num.red{color:var(--red)}
+.stat .cap{margin-top:8px}
+section.view{display:none;padding:clamp(30px,4vw,56px) 0 70px}
+section.view.on{display:block}
+.sec-head{display:flex;align-items:baseline;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:14px;flex-wrap:wrap}
+.sec-head h2{font:900 clamp(34px,4.4vw,58px)/1 var(--disp);text-transform:uppercase;letter-spacing:-.015em}
+.sec-head h2 .per{color:var(--red)}
+.sec-head .no{font-family:var(--mono);color:var(--red);font-size:13px;font-weight:600}
+.sec-head .sp{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar{display:flex;border-bottom:1px solid var(--hair);flex-wrap:wrap;align-items:stretch}
+.toolbar .search{display:flex;align-items:center;gap:10px;padding:12px 18px 12px 0;border-right:1px solid var(--hair);flex:1 1 240px;min-width:200px}
+.toolbar input[type=search]{border:0;background:transparent;outline:none;font-size:15px;width:100%}
+.toolbar input::placeholder{color:var(--mute)}
+.seg{display:flex}
+.seg button{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;padding:12px 14px;color:var(--mute);border-right:1px solid var(--hair2)}
+.seg button.on{color:var(--bone);background:var(--ink);font-weight:600}
+.toolbar select{border:0;border-left:1px solid var(--hair);background:transparent;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:12px 10px;cursor:pointer}
+.work{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr);gap:clamp(24px,3.5vw,56px);align-items:start}
+.ledger-head,.row{display:grid;grid-template-columns:34px minmax(0,1.35fr) 88px 118px 78px 78px;gap:10px;align-items:center}
+.ledger-head{padding:14px 10px 10px;border-bottom:1px solid var(--ink)}
+.row{padding:17px 10px;border-bottom:1px solid var(--hair);cursor:pointer;position:relative;text-align:left;width:100%}
+.row:hover{background:var(--bone2)}
+.row.sel{background:#fffdf6;box-shadow:inset 5px 0 0 var(--red)}
+.row .idx{font-family:var(--mono);font-size:12px;color:var(--red);font-weight:600}
+.row .nm{font:600 17.5px/1.2 var(--grot);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .url{font-family:var(--mono);font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.state{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;display:flex;align-items:center;gap:8px}
+.state::before{content:"";width:9px;height:9px;border-radius:50%;flex:0 0 9px;background:var(--mute)}
+.state.up{color:var(--green)} .state.up::before{background:var(--green)}
+.state.down{color:var(--red-dk)} .state.down::before{background:var(--red);animation:blink 1s infinite}
+.state.degraded{color:var(--amber)} .state.degraded::before{background:var(--amber-br)}
+.state.paused,.state.maintenance,.state.pending{color:var(--mute)}
+.ticks{display:flex;align-items:flex-end;gap:2px;height:26px;overflow:hidden;min-width:0}
+.ticks i{flex:1 1 0;min-width:0;background:var(--ink);display:block}
+.ticks i.slow{background:var(--amber-br)} .ticks i.fail{background:var(--red);height:4px!important}
+.ticks i.demo{opacity:.32}
+.big-mono{font-family:var(--mono);font-size:14.5px;font-weight:600}
+.big-mono small{display:block;font-size:9.5px;letter-spacing:.16em;color:var(--mute);text-transform:uppercase;font-weight:400;margin-top:2px}
+.empty{padding:56px 10px;border-bottom:1px solid var(--hair)}
+.empty .e-big{font:800 34px/1.05 var(--disp);text-transform:uppercase}
+.empty p{color:var(--ink2);margin:10px 0 20px;max-width:480px}
+.inspector{background:var(--ink);color:var(--bone);padding:28px 28px 24px;position:sticky;top:82px}
+.inspector .lbl{color:rgba(244,241,234,.55)}
+.insp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;border-bottom:1px solid rgba(244,241,234,.25);padding-bottom:18px}
+.insp-name{font:800 clamp(28px,2.6vw,38px)/1.02 var(--disp);text-transform:uppercase;letter-spacing:-.01em;word-break:break-word}
+.insp-url{font-family:var(--mono);font-size:11.5px;color:rgba(244,241,234,.65);margin-top:8px;word-break:break-all}
+.insp-state{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;padding:7px 10px;border:1.5px solid currentColor;white-space:nowrap}
+.insp-state.up{color:#5FD68F}.insp-state.down{color:#FF7A5C}.insp-state.degraded{color:#F2C14E}
+.insp-state.paused,.insp-state.maintenance,.insp-state.pending{color:rgba(244,241,234,.6)}
+.insp-grid{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid rgba(244,241,234,.25)}
+.insp-grid>div{padding:16px 12px 14px 14px;border-right:1px solid rgba(244,241,234,.16)}
+.insp-grid>div:first-child{padding-left:0}.insp-grid>div:last-child{border-right:0}
+.insp-grid .v{font:800 30px/1 var(--disp);margin-top:6px}
+.insp-grid .v small{font-size:13px;color:rgba(244,241,234,.55)}
+#chart{display:block;width:100%;height:150px;margin-top:8px}
+.chart-legend{display:flex;gap:20px;padding:8px 0 2px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:rgba(244,241,234,.6);flex-wrap:wrap}
+.chart-legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:7px}
+#chartTip{font-family:var(--mono);font-size:11px;color:rgba(244,241,234,.75);min-height:17px;padding-top:4px}
+.slo{border-top:1px solid rgba(244,241,234,.25);padding-top:16px;margin-top:12px}
+.slo-bar{height:10px;border:1.5px solid rgba(244,241,234,.6);margin:10px 0 8px;position:relative}
+.slo-bar i{position:absolute;top:0;bottom:0;left:0;background:var(--bone)}
+.slo-bar i.low{background:var(--red)}
+.slo-line{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:11px;color:rgba(244,241,234,.75)}
+.insp-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}
+.insp-note{font-family:var(--mono);font-size:10.5px;line-height:1.6;color:rgba(244,241,234,.55);margin-top:16px}
+.inc{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:22px;padding:22px 10px;border-bottom:1px solid var(--hair);align-items:start}
+.inc .when{font-family:var(--mono);font-size:11.5px;color:var(--mute);line-height:1.6}
+.inc .when b{color:var(--ink);display:block;font-size:13px}
+.inc h3{font:700 22px/1.15 var(--grot)}
+.inc h3 .per{color:var(--red)}
+.inc p{color:var(--ink2);margin-top:5px;max-width:720px}
+.inc .acts{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.pill{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;padding:4px 9px;border:1.5px solid var(--ink)}
+.pill.open{background:var(--red);border-color:var(--red);color:#fff}
+.pill.ack{color:var(--amber);border-color:var(--amber-br)}
+.pill.res{color:var(--green);border-color:var(--green)}
+.status-hero{border:2px solid var(--ink);padding:clamp(26px,4vw,52px);margin-top:28px}
+.status-hero .big{font:900 clamp(48px,7.5vw,104px)/.9 var(--disp);text-transform:uppercase;letter-spacing:-.02em}
+.status-hero .big .per{color:var(--red)}
+.status-row{display:grid;grid-template-columns:minmax(0,1fr) 170px 130px;gap:18px;align-items:center;padding:18px 6px;border-bottom:1px solid var(--hair)}
+.status-row .nm{font:600 20px/1.2 var(--grot)}
+.set-grid{display:grid;grid-template-columns:1fr 1fr;border-left:1px solid var(--hair);border-top:1px solid var(--hair);margin-top:28px}
+.set-cell{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:26px}
+.set-cell h3{font:800 24px/1.1 var(--disp);text-transform:uppercase;margin:6px 0 8px}
+.set-cell p{color:var(--ink2);font-size:14px;max-width:520px}
+.set-cell .rowbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.field{margin-top:16px}
+.field label{display:block;margin-bottom:7px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--ink);background:transparent;padding:12px 13px;font-size:15px;outline:none;border-radius:0}
+.field input:focus,.field select:focus{box-shadow:3px 3px 0 var(--red)}
+.honest{border:2px solid var(--ink);padding:22px 26px;margin-top:34px;display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start}
+.honest .bang{font:900 44px/1 var(--disp);color:var(--red)}
+.honest p{color:var(--ink2);max-width:900px}
+.honest b{color:var(--ink)}
+footer{border-top:2px solid var(--ink);padding:26px 0 40px}
+.foot-in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:baseline}
+.foot-in .fb{font:900 30px/1 var(--disp)} .foot-in .fb i{font-style:normal;color:var(--red)}
+.scrim{position:fixed;inset:0;background:rgba(17,19,16,.55);opacity:0;pointer-events:none;transition:opacity .18s;z-index:60}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,94vw);background:var(--bone);border-left:2.5px solid var(--ink);z-index:61;transform:translateX(102%);transition:transform .22s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer-head{padding:26px 28px 20px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:flex-start}
+.drawer-head h2{font:900 40px/.95 var(--disp);text-transform:uppercase;margin-top:8px}
+.drawer-head h2 .per{color:var(--red)}
+.x{font:700 26px/1 var(--grot);padding:4px 8px}
+.drawer-body{padding:8px 28px 28px;overflow:auto}
+.drawer-body .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-err{display:none;border:1.5px solid var(--red);color:var(--red-dk);padding:11px 14px;margin-top:18px;font-family:var(--mono);font-size:12px}
+.form-err.on{display:block}
+.drawer-foot{padding:18px 28px;border-top:2px solid var(--ink);display:flex;gap:12px}
+.palette{position:fixed;inset:0;z-index:70;display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 16px;background:rgba(17,19,16,.55)}
+.palette.on{display:flex}
+.pal-box{background:var(--bone);border:2.5px solid var(--ink);width:min(640px,100%);box-shadow:10px 10px 0 var(--ink)}
+.pal-box input{width:100%;border:0;border-bottom:2px solid var(--ink);background:transparent;padding:20px 22px;font:600 20px var(--grot);outline:none}
+.pal-list{max-height:46vh;overflow:auto}
+.pal-item{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;padding:14px 22px;border-bottom:1px solid var(--hair2);font-size:15px}
+.pal-item small{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.pal-item.cur{background:var(--ink);color:var(--bone)}
+.pal-item.cur small{color:rgba(244,241,234,.6)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,80px);background:var(--ink);color:var(--bone);font-family:var(--mono);font-size:12.5px;padding:14px 20px;z-index:80;transition:transform .25s;max-width:92vw;text-align:center;border-left:6px solid var(--red)}
+.toast.on{transform:translate(-50%,0)}
+#selftest{display:none;white-space:pre-wrap;font-family:var(--mono);font-size:13px;padding:30px}
+@media(max-width:1080px){
+  .hero-grid{grid-template-columns:1fr}
+  .work{grid-template-columns:1fr}
+  .inspector{position:static}
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .stat{border-bottom:1px solid var(--hair)}
+  .set-grid{grid-template-columns:1fr}
+  nav.main button{padding:0 10px}
+  .clock{display:none}
+}
+@media(max-width:720px){
+  .brand small{display:none}
+  .brand{padding-right:12px}
+  .topbar-in{flex-wrap:wrap}
+  nav.main{order:3;flex:1 1 100%;margin-left:0;border-top:1px solid var(--hair)}
+  nav.main button{flex:1;padding:12px 4px}
+  .top-right{margin-left:auto}
+  .top-right .kbd-btn{display:none}
+  .top-right .btn{padding:10px 12px}
+  h1.giant{font-size:19vw}
+  #pulse{height:140px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .ledger-head{display:none}
+  .row{grid-template-columns:30px minmax(0,1fr) auto}
+  .row .ticks{grid-column:2/4}
+  .row .hide-m{display:none}
+  .inc{grid-template-columns:1fr}
+  .inc .acts{justify-content:flex-start}
+  .status-row{grid-template-columns:1fr auto}
+  .status-row .ticks{display:none}
+  .drawer-body .grid2{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand" aria-label="Vigil">
+      <svg width="46" height="24" viewBox="0 0 46 24" fill="none" aria-hidden="true"><path d="M1 12h10l3-8 5 16 4-11 2 3h20" stroke="#E63A1E" stroke-width="2.6"/></svg>
+      <div><b>VIGIL<i>.</i></b><small>UPTIME INSTRUMENT</small></div>
+    </div>
+    <nav class="main" aria-label="Views">
+      <button data-view="monitors" class="on">Monitors <span class="ct" id="ctMon"></span></button>
+      <button data-view="incidents">Incidents <span class="ct" id="ctInc"></span></button>
+      <button data-view="status">Status page</button>
+      <button data-view="alerts">Alerts</button>
+    </nav>
+    <div class="top-right">
+      <div class="clock"><span id="clock">--:--:--</span><small>LOCAL TIME</small></div>
+      <button class="kbd-btn" id="cmdBtn" aria-label="Open command palette">⌘K</button>
+      <button class="btn red" id="newTop">+ Monitor</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow"><span class="dot" id="heroDot"></span><span class="lbl" id="eyebrowTxt">Live signal · browser probes</span><span class="rule"></span><span class="lbl" id="heroDate"></span></div>
+        <h1 class="giant" id="headline">ALL<span class="thin">QUIET</span></h1>
+        <p class="hero-sub" id="subline">Every system is answering. Vigil probes from this browser tab, confirms failures twice before it cries wolf, and keeps the receipt.</p>
+      </div>
+      <div><div class="lbl" style="margin-bottom:12px"><span style="color:var(--red);font-weight:600">Fig. 01</span> — Aggregate health, right now</div><div class="meta-col" aria-label="Summary">
+        <div class="meta-row"><span class="lbl">Systems watched</span><span class="v" id="mWatched">—</span></div>
+        <div class="meta-row"><span class="lbl">Operational</span><span class="v" id="mUp">—</span></div>
+        <div class="meta-row"><span class="lbl">Median response</span><span class="v" id="mP50">—</span></div>
+        <div class="meta-row"><span class="lbl">Next probe</span><span class="v" id="mNext">—</span></div>
+        <div class="meta-row"><span class="lbl">Engine</span><span class="v" id="mEngine">RUNNING</span></div>
+      </div></div>
+    </div>
+
+    <div class="pulse-zone">
+      <div class="pulse-head">
+        <div class="sig"><span class="sq"></span><span class="lbl" style="color:var(--ink)">Signal — aggregate probe trace</span></div>
+        <span class="lbl">Amplitude ∝ response time · flatline = confirmed down</span>
+      </div>
+      <canvas id="pulse" aria-label="Animated heartbeat trace of aggregate monitor health" role="img"></canvas>
+      <div class="pulse-foot">
+        <span class="lbl" id="pulseLeft">—</span>
+        <span class="lbl">Seeded history is labelled <b style="color:var(--red-dk)">DEMO</b> until real probes replace it</span>
+      </div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <section class="view on" id="view-monitors">
+    <div class="sec-head">
+      <span class="no">01</span><h2>The ledger<span class="per">.</span></h2>
+      <div class="sp">
+        <button class="btn sm" id="checkAllTop">↻ Probe all now</button>
+        <button class="btn sm red" id="newTop2">+ Add monitor</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="search"><span class="mono" aria-hidden="true">⌕</span><input type="search" id="q" placeholder="Search monitors or URLs…  ( / )" aria-label="Search monitors"></div>
+      <div class="seg" id="filterSeg" role="group" aria-label="Filter by state">
+        <button data-f="all" class="on">All</button><button data-f="up">Up</button><button data-f="down">Down</button><button data-f="degraded">Slow</button><button data-f="paused">Paused</button>
+      </div>
+      <select id="sortSel" aria-label="Sort monitors">
+        <option value="state">Sort · severity</option><option value="name">Sort · name</option>
+        <option value="latency">Sort · slowest</option><option value="uptime">Sort · worst uptime</option>
+      </select>
+    </div>
+    <div class="work">
+      <div>
+        <div class="ledger-head lbl"><span>№</span><span>Monitor</span><span>State</span><span>Last 40 probes</span><span>Latency</span><span>Uptime</span></div>
+        <div id="rows"></div>
+      </div>
+      <aside class="inspector" id="inspector" aria-label="Selected monitor inspector"></aside>
+    </div>
+  </section>
+
+  <section class="view" id="view-incidents">
+    <div class="sec-head"><span class="no">02</span><h2>Incidents<span class="per">.</span></h2>
+      <div class="sp"><span class="lbl">Opened after 2 consecutive failed probes</span></div></div>
+    <div id="incList"></div>
+  </section>
+
+  <section class="view" id="view-status">
+    <div class="sec-head"><span class="no">03</span><h2>Status page<span class="per">.</span></h2>
+      <div class="sp"><button class="btn sm" id="copyStatus">Copy status summary</button></div></div>
+    <div id="statusWrap"></div>
+  </section>
+
+  <section class="view" id="view-alerts">
+    <div class="sec-head"><span class="no">04</span><h2>Alerts &amp; data<span class="per">.</span></h2></div>
+    <div class="set-grid">
+      <div class="set-cell">
+        <span class="lbl">Webhook</span><h3>Ping somewhere else</h3>
+        <p>On a confirmed down or recovery, Vigil POSTs a JSON payload — <span class="mono">{event, monitor, url, at}</span> — to your endpoint. Slack/Discord incoming webhooks and your own receiver both work.</p>
+        <div class="field"><label class="lbl" for="webhook">Webhook URL</label><input id="webhook" type="url" placeholder="https://hooks.example.com/…" autocomplete="off"></div>
+        <div class="rowbtns"><button class="btn sm" id="saveWebhook">Save webhook</button><button class="btn sm" id="testWebhook">Send test ping</button></div>
+      </div>
+      <div class="set-cell">
+        <span class="lbl">Browser notifications</span><h3>Shout on this device</h3>
+        <p>Native notifications when a monitor is confirmed down or recovers — while this tab is open. Permission is asked once, by your browser.</p>
+        <div class="rowbtns"><button class="btn sm" id="notifyBtn">Enable notifications</button><span class="lbl" id="notifyState"></span></div>
+        <div class="rowbtns"><button class="btn sm" id="engineBtn">Pause probe engine</button></div>
+      </div>
+      <div class="set-cell">
+        <span class="lbl">Export</span><h3>Take the receipts</h3>
+        <p>Full workspace as JSON (monitors, history, incidents) or a flat CSV of every probe recorded here.</p>
+        <div class="rowbtns"><button class="btn sm" id="exportJson">Export JSON</button><button class="btn sm" id="exportCsv">Export CSV</button></div>
+      </div>
+      <div class="set-cell">
+        <span class="lbl">Import &amp; reset</span><h3>Bring it back</h3>
+        <p>Import a Vigil JSON export to restore a workspace. Reset returns to the labelled demo set — your monitors are replaced.</p>
+        <div class="rowbtns">
+          <button class="btn sm" id="importBtn">Import JSON</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+          <button class="btn sm danger" id="resetBtn">Reset demo data</button>
+        </div>
+      </div>
+    </div>
+    <div class="honest">
+      <div class="bang">!</div>
+      <p><b>How probing works here — honestly.</b> Checks run from this browser tab: a reachability probe (<span class="mono">fetch</span>, no-cors, 8-second timeout) measures whether the host answers and how fast. It cannot read status codes or response bodies cross-origin, and it only runs while the tab is open. Seeded history is marked <b>DEMO</b> until real probes replace it. Server-side multi-region checking is the backend step — the incident, SLO and status models here are already shaped for it. Data lives in your browser's localStorage; nothing is sent anywhere except your own webhook.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <div class="fb">VIGIL<i>.</i></div>
+    <span class="lbl">⌘K commands · N new monitor · 1–4 views · / search · R probe selected · Esc close</span>
+    <span class="lbl" id="footCounts"></span>
+  </div>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Add monitor" aria-hidden="true">
+  <div class="drawer-head"><div><span class="lbl">New watch</span><h2>Add a<br>monitor<span class="per">.</span></h2></div><button class="x" id="drawerX" aria-label="Close">×</button></div>
+  <form class="drawer-body" id="newForm" novalidate>
+    <div class="field"><label class="lbl" for="fName">Name</label><input id="fName" placeholder="e.g. FolioForge" autocomplete="off"></div>
+    <div class="field"><label class="lbl" for="fUrl">URL</label><input id="fUrl" placeholder="https://example.com" autocomplete="off" inputmode="url"></div>
+    <div class="grid2">
+      <div class="field"><label class="lbl" for="fInt">Probe every</label>
+        <select id="fInt"><option value="30">30 seconds</option><option value="60" selected>1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option></select></div>
+      <div class="field"><label class="lbl" for="fSlow">Slow above</label>
+        <select id="fSlow"><option value="800">800 ms</option><option value="1500" selected>1.5 s</option><option value="3000">3 s</option><option value="5000">5 s</option></select></div>
+      <div class="field"><label class="lbl" for="fSlo">SLO target</label>
+        <select id="fSlo"><option value="99">99%</option><option value="99.5">99.5%</option><option value="99.9" selected>99.9%</option><option value="99.95">99.95%</option></select></div>
+    </div>
+    <div class="form-err" id="formErr" role="alert"></div>
+    <p class="lbl" style="margin-top:20px;line-height:1.8">First probe runs immediately.<br>An incident opens only after 2 failed probes in a row.</p>
+  </form>
+  <div class="drawer-foot"><button class="btn red" id="drawerSave" style="flex:1;justify-content:center">Start watching →</button><button class="btn" id="drawerCancel">Cancel</button></div>
+</aside>
+
+<div class="palette" id="palette" role="dialog" aria-label="Command palette">
+  <div class="pal-box">
+    <input id="palInput" placeholder="Type a command or monitor…" autocomplete="off" aria-label="Command search">
+    <div class="pal-list" id="palList"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<pre id="selftest"></pre>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const now=()=>Date.now(), uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="vigil-v3";
+let view="monitors", filter="all", sortBy="state", query="", engineOn=true, palIdx=0, palItems=[];
+
+/* ---------- pure helpers (self-tested) ---------- */
+function pctile(vals,p){if(!vals.length)return null;const a=[...vals].sort((x,y)=>x-y);const i=Math.min(a.length-1,Math.max(0,Math.ceil(p/100*a.length)-1));return a[i]}
+function fmtMs(ms){if(ms==null||!isFinite(ms))return"—";return ms>=1000?(ms/1000).toFixed(2)+"s":Math.round(ms)+"ms"}
+function fmtTime(t){return new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+function fmtDay(t){return new Date(t).toLocaleDateString([],{day:"2-digit",month:"short"})+" "+fmtTime(t)}
+function ago(t){if(!t)return"never";const s=Math.max(0,Math.round((now()-t)/1000));if(s<60)return s+"s ago";if(s<3600)return Math.floor(s/60)+"m ago";return Math.floor(s/3600)+"h ago"}
+function dur(ms){const s=Math.max(0,Math.round(ms/1000));if(s<60)return s+"s";if(s<3600)return Math.floor(s/60)+"m "+(s%60)+"s";return Math.floor(s/3600)+"h "+Math.floor(s%3600/60)+"m"}
+function lastCheck(m){return m.checks[m.checks.length-1]||null}
+function stateOf(m){
+  if(m.paused)return"paused"; if(m.maintenance)return"maintenance";
+  if(m.consecFail>=2)return"down";
+  const l=lastCheck(m); if(!l)return"pending";
+  if(!l.ok)return"degraded"; /* one failure: unconfirmed, watching */
+  return l.slow?"degraded":"up";
+}
+function uptimeOf(m){if(!m.checks.length)return null;return m.checks.filter(c=>c.ok).length/m.checks.length*100}
+function latencies(m){return m.checks.filter(c=>c.ok&&c.ms!=null).map(c=>c.ms)}
+function sloInfo(m){
+  const total=m.checks.length, fails=m.checks.filter(c=>!c.ok).length;
+  const allowed=Math.max(0,(100-m.slo)/100*total);
+  const remaining=allowed-fails;
+  const pctLeft=allowed>0?Math.max(0,Math.min(100,remaining/allowed*100)):(fails?0:100);
+  return{total,fails,allowed,remaining,pctLeft,breached:remaining<-1e-9};
+}
+function normalizeUrl(u){u=String(u||"").trim();if(u&&!/^https?:\/\//i.test(u))u="https://"+u;return u}
+function validateMonitor(name,url,existing){
+  name=String(name||"").trim(); url=normalizeUrl(url);
+  if(!name)return{err:"Give the monitor a name."};
+  let parsed; try{parsed=new URL(url)}catch{return{err:"That URL does not parse. Try https://example.com"}}
+  if(!/^https?:$/.test(parsed.protocol))return{err:"Only http(s) URLs can be probed."};
+  if(!parsed.hostname.includes(".")&&parsed.hostname!=="localhost")return{err:"That host does not look reachable. Try https://example.com"};
+  const dupe=existing.find(m=>m.url.replace(/\/$/,"").toLowerCase()===url.replace(/\/$/,"").toLowerCase());
+  if(dupe)return{err:"Already watching that URL as “"+dupe.name+"”. Duplicates are rejected."};
+  return{name,url};
+}
+function counts(monitors,incidents){
+  const c={total:monitors.length,up:0,down:0,degraded:0,paused:0,open:incidents.filter(i=>!i.resolved).length};
+  monitors.forEach(m=>{const s=stateOf(m);if(s==="up")c.up++;else if(s==="down")c.down++;else if(s==="degraded")c.degraded++;else c.paused++});
+  return c;
+}
+const WORDS=["ZERO","ONE","TWO","THREE","FOUR","FIVE","SIX","SEVEN","EIGHT","NINE","TEN"];
+function headlineFor(c){
+  if(!c.total)return["NOTHING","WATCHED"];
+  if(c.down)return[WORDS[c.down]||String(c.down),"DOWN"];
+  if(c.degraded)return[WORDS[c.degraded]||String(c.degraded),"SLOW"];
+  return["ALL","QUIET"];
+}
+
+/* ---------- seed (labelled demo) ---------- */
+function seedHistory(base,spread,failRate,slowRate,n=60){
+  let s=base*7+13; const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};
+  const out=[],t0=now()-n*60000;
+  for(let i=0;i<n;i++){const r=rnd();
+    if(r<failRate)out.push({t:t0+i*60000,ms:null,ok:false,slow:false,demo:true});
+    else{const slow=r<failRate+slowRate;out.push({t:t0+i*60000,ms:Math.round(base+rnd()*spread+(slow?1100+rnd()*600:0)),ok:true,slow,demo:true})}}
+  return out;
+}
+function seed(){
+  const mk=(name,url,base,spread,fr,sr,interval=60,slow=1500,slo=99.9)=>({id:uid(),name,url,interval,slow,slo,paused:false,maintenance:false,
+    checks:seedHistory(base,spread,fr,sr),consecFail:0,checking:false,lastCheck:now()-40000,nextCheck:now()+interval*1000,demo:true});
+  const monitors=[
+    mk("FolioForge","https://ershaurya0227.github.io/folio-forge/",180,220,0,.05,60,1500,99),
+    mk("LU PlaceMate","https://ershaurya0227.github.io/lu-placemate/",240,300,.017,.07,60,1500,99),
+    mk("Shaurya AI Portfolio","https://ershaurya0227.github.io/shaurya-ai-portfolio/",150,180,0,.04,60,1500,99),
+    mk("GitHub","https://github.com/",320,420,0,.09,300,1500,99.5),
+    mk("Example (control)","https://example.com/",120,140,0,.02,300,1500,99.5),
+  ];
+  return{monitors,incidents:[],selected:monitors[0].id,webhook:""};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||seed()}catch{S=seed()}
+if(!S.monitors?.length)S=seed();
+S.incidents=S.incidents||[]; S.webhook=S.webhook||"";
+if(!S.monitors.find(m=>m.id===S.selected))S.selected=S.monitors[0].id;
+S.monitors.forEach(m=>{m.checking=false;if(!m.nextCheck||m.nextCheck<now())m.nextCheck=now()+8000+Math.random()*20000});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+const sel=()=>S.monitors.find(m=>m.id===S.selected)||S.monitors[0];
+
+/* ---------- toast / notify / webhook ---------- */
+let toastT;function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),3400)}
+function notify(title,body){
+  try{if("Notification"in window&&Notification.permission==="granted")new Notification(title,{body})}catch{}
+}
+async function sendWebhook(event,m,test=false){
+  if(!S.webhook)return{ok:false,err:"No webhook saved"};
+  try{
+    await fetch(S.webhook,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
+      body:JSON.stringify({event,monitor:m?m.name:"Vigil test",url:m?m.url:location.href,at:new Date().toISOString(),test})});
+    return{ok:true};
+  }catch(e){return{ok:false,err:String(e)}}
+}
+
+/* ---------- probing: real browser fetch, no-cors, 8s, 2-failure confirm ---------- */
+async function probe(m,manual=false){
+  if(m.checking||m.paused)return;
+  m.checking=true; renderRows(); renderInspector();
+  const t0=performance.now(); let ok=true;
+  const ctl=new AbortController(); const killer=setTimeout(()=>ctl.abort(),8000);
+  try{await fetch(m.url,{mode:"no-cors",cache:"no-store",signal:ctl.signal,redirect:"follow"})}
+  catch{ok=false}
+  clearTimeout(killer);
+  const ms=ok?Math.round(performance.now()-t0):null;
+  m.checking=false; m.lastCheck=now(); m.nextCheck=now()+m.interval*1000; m.demo=false;
+  m.checks.push({t:now(),ms,ok,slow:ok&&ms>m.slow,demo:false});
+  if(m.checks.length>300)m.checks=m.checks.slice(-300);
+  const open=S.incidents.find(i=>i.monitorId===m.id&&!i.resolved);
+  if(ok){
+    const wasDown=m.consecFail>=2; m.consecFail=0;
+    if(open&&wasDown){open.resolved=now();open.resolution="Recovered — probe answered in "+fmtMs(ms)+".";
+      toast(m.name+" recovered");notify("Vigil · recovered",m.name+" is answering again ("+fmtMs(ms)+")");sendWebhook("recovered",m);}
+    else if(manual)toast(m.name+" · "+fmtMs(ms)+(ms>m.slow?" · slow":" · up"));
+  }else{
+    m.consecFail++;
+    if(m.consecFail>=2&&!open&&!m.maintenance){
+      S.incidents.unshift({id:uid(),monitorId:m.id,title:m.name+" is down",started:now(),resolved:null,acked:false,
+        cause:"Two consecutive probes failed to reach "+m.url+" (8s timeout, from this browser).",resolution:""});
+      toast(m.name+" confirmed DOWN — incident opened");notify("Vigil · DOWN",m.name+" failed 2 consecutive probes");sendWebhook("down",m);
+    }else if(manual)toast(m.name+" probe failed ("+m.consecFail+"/2 before incident)");
+  }
+  save(); render();
+}
+function probeAll(){S.monitors.filter(m=>!m.paused).forEach((m,i)=>setTimeout(()=>probe(m),i*250));toast("Probing "+S.monitors.filter(m=>!m.paused).length+" monitors…")}
+</script>
+<script>
+/* ---------- rendering ---------- */
+function ticksHTML(m,n=40){
+  const cs=m.checks.slice(-n);
+  if(!cs.length)return'<div class="ticks" aria-hidden="true"></div>';
+  const max=Math.max(600,...cs.map(c=>c.ms||0));
+  return'<div class="ticks" aria-hidden="true">'+cs.map(c=>{
+    const h=c.ok?Math.max(18,Math.round((c.ms/max)*100)):0;
+    return`<i class="${c.ok?(c.slow?"slow":""):"fail"}${c.demo?" demo":""}" style="height:${h}%"></i>`}).join("")+"</div>";
+}
+function visibleMonitors(){
+  let list=[...S.monitors];
+  if(query){const q=query.toLowerCase();list=list.filter(m=>(m.name+" "+m.url).toLowerCase().includes(q))}
+  if(filter!=="all")list=list.filter(m=>{const s=stateOf(m);return filter==="paused"?(s==="paused"||s==="maintenance"):s===filter});
+  const sev={down:0,degraded:1,pending:2,up:3,maintenance:4,paused:5};
+  if(sortBy==="name")list.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(sortBy==="latency")list.sort((a,b)=>(pctile(latencies(b),50)||0)-(pctile(latencies(a),50)||0));
+  else if(sortBy==="uptime")list.sort((a,b)=>(uptimeOf(a)??100)-(uptimeOf(b)??100));
+  else list.sort((a,b)=>sev[stateOf(a)]-sev[stateOf(b)]||a.name.localeCompare(b.name));
+  return list;
+}
+function renderHero(){
+  const c=counts(S.monitors,S.incidents);
+  const [w1,w2]=headlineFor(c);
+  $("#headline").innerHTML=esc(w1)+'<span class="thin">'+esc(w2)+'<span class="per">.</span></span>';
+  const dot=$("#heroDot");dot.className="dot"+(c.down?" down":c.degraded?" deg":"");
+  $("#eyebrowTxt").textContent=c.down?"Confirmed outage · incident open":c.degraded?"Degraded · watching closely":"Live signal · browser probes";
+  $("#subline").innerHTML=c.down
+    ?"<b>"+c.down+" system"+(c.down>1?"s are":" is")+" confirmed down.</b> Two failed probes, incident opened, alerts fired. The flatline below is not a metaphor."
+    :c.degraded?"<b>"+c.degraded+" system"+(c.degraded>1?"s are":" is")+" answering slowly.</b> Above the slow threshold, below an outage. Vigil is watching the next probe."
+    :"Every system is answering. Vigil probes from this browser tab, <b>confirms failures twice</b> before it cries wolf, and keeps the receipt.";
+  const allLat=S.monitors.flatMap(latencies);
+  $("#mWatched").innerHTML=c.total+(S.monitors.some(m=>m.demo)?'<span class="tag red">Demo seed</span>':"");
+  $("#mUp").textContent=c.up+" / "+c.total;
+  $("#mP50").innerHTML=allLat.length?fmtMs(pctile(allLat,50))+' <small>p95 '+fmtMs(pctile(allLat,95))+"</small>":"—";
+  $("#mEngine").textContent=engineOn?"RUNNING":"PAUSED";
+  $("#pulseLeft").textContent=c.down?c.down+" FLATLINE"+(c.down>1?"S":"")+" IN TRACE":c.degraded?"TRACE SHOWS LATENCY STRAIN":"TRACE NOMINAL · "+c.up+" BEATING";
+  $("#ctMon").textContent=c.total?"("+c.total+")":"";
+  $("#ctInc").textContent=c.open?"("+c.open+")":"";
+  $("#footCounts").textContent=c.total+" MONITORS · "+c.open+" OPEN INCIDENTS · "+S.monitors.reduce((a,m)=>a+m.checks.length,0)+" PROBES ON RECORD";
+  const budget=S.monitors.length?Math.round(S.monitors.reduce((a,m)=>a+sloInfo(m).pctLeft,0)/S.monitors.length):100;
+  $("#stats").innerHTML=[
+    [c.total,"","Monitors watched",0],
+    [c.up,"/"+c.total,"Operational now",0],
+    [c.open,"","Open incidents",c.open>0],
+    [allLat.length?Math.round(pctile(allLat,95)):"—",allLat.length?"ms":"","p95 response",0],
+    [budget,"%","Avg error budget left",budget<25],
+  ].map(([n,u,cap,red])=>`<div class="stat"><div class="num${red?" red":""}">${n}<small>${u}</small></div><div class="cap lbl">${cap}</div></div>`).join("");
+}
+function renderRows(){
+  const list=visibleMonitors(), el=$("#rows");
+  if(!S.monitors.length){el.innerHTML=`<div class="empty"><div class="e-big">Nothing watched.</div><p>Add your first monitor and Vigil starts probing immediately — failures confirmed twice before any incident opens.</p><button class="btn red" onclick="openDrawer()">+ Add monitor</button></div>`;return}
+  if(!list.length){el.innerHTML=`<div class="empty"><div class="e-big">No match.</div><p>Nothing in the ledger matches this search and filter. Clear them to see all ${S.monitors.length} monitors.</p><button class="btn" id="clearF">Clear search &amp; filter</button></div>`;
+    const b=$("#clearF");if(b)b.onclick=()=>{query="";$("#q").value="";filter="all";$$("#filterSeg button").forEach(x=>x.classList.toggle("on",x.dataset.f==="all"));renderRows()};return}
+  el.innerHTML=list.map((m,i)=>{
+    const s=stateOf(m),l=lastCheck(m),up=uptimeOf(m);
+    return`<button class="row${m.id===S.selected?" sel":""}" data-id="${m.id}" aria-label="${esc(m.name)}, ${s}">
+      <span class="idx">${String(i+1).padStart(2,"0")}</span>
+      <span style="min-width:0"><span class="nm">${esc(m.name)}${m.demo?'<span class="tag red">Demo</span>':""}${m.maintenance?'<span class="tag">Maint.</span>':""}</span>
+      <span class="url" style="display:block">${esc(m.url.replace(/^https?:\/\//,""))} · ${m.checking?"probing…":ago(m.lastCheck)}</span></span>
+      <span class="state ${s}">${m.checking?"probing":s}</span>
+      ${ticksHTML(m)}
+      <span class="big-mono hide-m">${l?(l.ok?fmtMs(l.ms):"FAIL"):"—"}<small>${l&&l.demo?"demo probe":"last probe"}</small></span>
+      <span class="big-mono hide-m">${up==null?"—":up.toFixed(1)+"%"}<small>SLO ${m.slo}%</small></span>
+    </button>`}).join("");
+  $$("#rows .row").forEach(r=>r.onclick=()=>{S.selected=r.dataset.id;save();renderRows();renderInspector()});
+}
+function renderInspector(){
+  const m=sel(), el=$("#inspector");
+  if(!m){el.innerHTML='<span class="lbl">Inspector</span><div class="insp-name" style="margin-top:12px">No monitor<br>selected.</div>';return}
+  const s=stateOf(m),lat=latencies(m),slo=sloInfo(m),up=uptimeOf(m);
+  el.innerHTML=`
+    <div class="insp-top"><div style="min-width:0"><span class="lbl">Inspector ${m.demo?"· demo seed":"· live"}</span>
+      <div class="insp-name">${esc(m.name)}</div><div class="insp-url">${esc(m.url)}</div></div>
+      <span class="insp-state ${s}">${m.checking?"probing":s}</span></div>
+    <div class="insp-grid">
+      <div><span class="lbl">p50</span><div class="v">${lat.length?Math.round(pctile(lat,50)):"—"}<small> ms</small></div></div>
+      <div><span class="lbl">p95</span><div class="v">${lat.length?Math.round(pctile(lat,95)):"—"}<small> ms</small></div></div>
+      <div><span class="lbl">Uptime</span><div class="v">${up==null?"—":up.toFixed(1)}<small> %</small></div></div>
+    </div>
+    <div class="chart-legend"><span><i style="background:#F4F1EA"></i>Probe latency</span><span><i style="background:#E63A1E"></i>p95 ${lat.length?fmtMs(pctile(lat,95)):""}</span><span><i style="background:#F2C14E"></i>Slow &gt; ${fmtMs(m.slow)}</span></div>
+    <canvas id="chart" aria-label="Latency chart for ${esc(m.name)}" role="img"></canvas>
+    <div id="chartTip">Hover the trace · ${m.checks.length} probes on record${m.checks.some(c=>c.demo)?" · faded = demo history":""}</div>
+    <div class="slo"><div class="slo-line"><span class="lbl">Error budget · SLO ${m.slo}%</span><span>${slo.breached?"BREACHED":Math.round(slo.pctLeft)+"% LEFT"}</span></div>
+      <div class="slo-bar"><i class="${slo.pctLeft<25?"low":""}" style="width:${slo.pctLeft}%"></i></div>
+      <div class="slo-line"><span>${slo.fails} failed of ${slo.total} probes</span><span>allowance ≈ ${slo.allowed.toFixed(1)} fails</span></div></div>
+    <div class="insp-actions">
+      <button class="btn sm red" id="inspCheck">↻ Probe now</button>
+      <button class="btn sm ghost-bone" id="inspPause">${m.paused?"Resume":"Pause"}</button>
+      <button class="btn sm ghost-bone" id="inspMaint">${m.maintenance?"End maintenance":"Maintenance"}</button>
+      <button class="btn sm ghost-bone" id="inspCopy">Copy URL</button>
+      <button class="btn sm ghost-bone danger" id="inspDel">Delete</button>
+    </div>
+    <p class="insp-note">NEXT PROBE ${m.paused?"— PAUSED":"IN "+Math.max(0,Math.round((m.nextCheck-now())/1000))+"S"} · EVERY ${m.interval}s · SLOW ABOVE ${fmtMs(m.slow)} · INCIDENT AFTER 2 FAILS${m.consecFail?" · FAILING "+m.consecFail+"/2":""}</p>`;
+  $("#inspCheck").onclick=()=>probe(m,true);
+  $("#inspPause").onclick=()=>{m.paused=!m.paused;if(!m.paused)m.nextCheck=now()+3000;save();render();toast(m.name+(m.paused?" paused":" resumed"))};
+  $("#inspMaint").onclick=()=>{m.maintenance=!m.maintenance;save();render();toast(m.name+(m.maintenance?" in maintenance — incidents suppressed":" out of maintenance"))};
+  $("#inspCopy").onclick=async()=>{try{await navigator.clipboard.writeText(m.url);toast("URL copied")}catch{toast(m.url)}};
+  $("#inspDel").onclick=()=>{if(!confirm("Delete monitor “"+m.name+"” and its history?"))return;
+    S.monitors=S.monitors.filter(x=>x.id!==m.id);S.incidents=S.incidents.filter(i=>i.monitorId!==m.id);
+    S.selected=S.monitors[0]?.id;save();render();toast(m.name+" deleted")};
+  drawChart(m);
+}
+function drawChart(m){
+  const cv=$("#chart");if(!cv)return;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=150;
+  cv.width=W*dpr;cv.height=H*dpr;
+  const x=cv.getContext("2d");x.scale(dpr,dpr);
+  const cs=m.checks.slice(-60);if(!cs.length)return;
+  const latAll=latencies(m);const max=Math.max(m.slow*1.15,(pctile(latAll,95)||400)*1.7),pad=6;
+  const X=i=>pad+i/(Math.max(1,cs.length-1))*(W-pad*2), Y=v=>H-14-(Math.min(v,max)/max)*(H-34);
+  x.strokeStyle="rgba(244,241,234,.16)";x.lineWidth=1;
+  [0.25,0.5,0.75].forEach(f=>{x.beginPath();x.moveTo(0,H*f);x.lineTo(W,H*f);x.stroke()});
+  const lat=latAll;
+  if(lat.length){x.strokeStyle="#E63A1E";x.setLineDash([5,4]);x.beginPath();x.moveTo(0,Y(pctile(lat,95)));x.lineTo(W,Y(pctile(lat,95)));x.stroke();x.setLineDash([])}
+  x.strokeStyle="#F2C14E";x.setLineDash([2,4]);x.beginPath();x.moveTo(0,Y(m.slow));x.lineTo(W,Y(m.slow));x.stroke();x.setLineDash([]);
+  x.strokeStyle="#F4F1EA";x.lineWidth=2;x.beginPath();let started=false;
+  cs.forEach((c,i)=>{if(!c.ok){started=false;return}const px=X(i),py=Y(c.ms);started?x.lineTo(px,py):x.moveTo(px,py);started=true});
+  x.stroke();
+  cs.forEach((c,i)=>{x.fillStyle=!c.ok?"#E63A1E":c.slow?"#F2C14E":"#F4F1EA";x.globalAlpha=c.demo?.45:1;
+    if(c.ok){x.beginPath();x.arc(X(i),Y(c.ms),2.4,0,7);x.fill()}else x.fillRect(X(i)-2,H-16,4,10)});
+  x.globalAlpha=1;
+  cv.onmousemove=e=>{const r=cv.getBoundingClientRect(),i=Math.round((e.clientX-r.left-pad)/(W-pad*2)*(cs.length-1));
+    const c=cs[Math.max(0,Math.min(cs.length-1,i))];if(!c)return;
+    $("#chartTip").textContent=fmtDay(c.t)+" · "+(c.ok?fmtMs(c.ms)+(c.slow?" · degraded":""):"probe failed")+(c.demo?" · demo history":"")};
+}
+function renderIncidents(){
+  const el=$("#incList");
+  if(!S.incidents.length){el.innerHTML=`<div class="empty"><div class="e-big">No incidents<span style="color:var(--red)">.</span></div><p>Nothing has failed twice in a row. When something does, it lands here with a timeline, acknowledgement and resolution — not buried in a log.</p></div>`;return}
+  el.innerHTML=S.incidents.map(i=>{
+    const m=S.monitors.find(x=>x.id===i.monitorId);
+    const st=i.resolved?"res":i.acked?"ack":"open", stTxt=i.resolved?"Resolved":i.acked?"Acknowledged":"Open";
+    return`<div class="inc"><div class="when"><b>${fmtDay(i.started)}</b>${i.resolved?"lasted "+dur(i.resolved-i.started):"open for "+dur(now()-i.started)}</div>
+      <div><h3>${esc(i.title)}<span class="per">.</span></h3><p>${esc(i.cause)}</p>${i.resolution?`<p><b>Resolution:</b> ${esc(i.resolution)}</p>`:""}
+      <p class="mono" style="font-size:11px;color:var(--mute)">${m?esc(m.url):"monitor deleted"}</p></div>
+      <div class="acts"><span class="pill ${st}">${stTxt}</span>
+      ${!i.resolved&&!i.acked?`<button class="btn sm" data-ack="${i.id}">Acknowledge</button>`:""}
+      ${!i.resolved?`<button class="btn sm red" data-res="${i.id}">Resolve</button>`:""}</div></div>`}).join("");
+  $$("[data-ack]").forEach(b=>b.onclick=()=>{const i=S.incidents.find(x=>x.id===b.dataset.ack);i.acked=true;save();render();toast("Incident acknowledged")});
+  $$("[data-res]").forEach(b=>b.onclick=()=>{const i=S.incidents.find(x=>x.id===b.dataset.res);i.resolved=now();i.resolution=i.resolution||"Resolved manually from the incidents view.";save();render();toast("Incident resolved")});
+}
+function renderStatus(){
+  const c=counts(S.monitors,S.incidents),[w1,w2]=headlineFor(c);
+  $("#statusWrap").innerHTML=`
+    <div class="status-hero"><span class="lbl">Public status · updated ${fmtTime(now())} · browser-probed${S.monitors.some(m=>m.demo)?" · includes labelled demo seed":""}</span>
+      <div class="big">${esc(w1)} ${esc(w2)}<span class="per">.</span></div>
+      <p style="color:var(--ink2);margin-top:14px;max-width:640px">${c.down?c.down+" system(s) confirmed down — incident open.":c.degraded?c.degraded+" system(s) degraded.":"All "+c.total+" systems operational."} ${c.open} open incident(s).</p></div>
+    ${S.monitors.map(m=>{const s=stateOf(m),up=uptimeOf(m);
+      return`<div class="status-row"><span><span class="nm">${esc(m.name)}${m.demo?'<span class="tag red">Demo</span>':""}</span>
+        <span class="url mono" style="display:block;font-size:11px;color:var(--mute);margin-top:3px">${esc(m.url)} · uptime ${up==null?"—":up.toFixed(2)+"%"} · SLO ${m.slo}%</span></span>
+        ${ticksHTML(m,30)}<span class="state ${s}" style="justify-content:flex-end">${s}</span></div>`}).join("")}
+    <p class="lbl" style="margin-top:20px">This is the page your users would see. Copy the summary above to share it anywhere.</p>`;
+}
+function render(){
+  renderHero();renderRows();renderInspector();renderIncidents();renderStatus();
+  $("#webhook").value=S.webhook||"";
+  $("#notifyState").textContent="Notification"in window?("Permission: "+Notification.permission):"Not supported in this browser";
+  $("#engineBtn").textContent=engineOn?"Pause probe engine":"Resume probe engine";
+}
+function setView(v){view=v;$$("nav.main button").forEach(b=>b.classList.toggle("on",b.dataset.view===v));
+  $$("section.view").forEach(s=>s.classList.toggle("on",s.id==="view-"+v));
+  if(v==="monitors")renderInspector(); if(v==="status")renderStatus(); if(v==="incidents")renderIncidents();
+  window.scrollTo({top:document.querySelector(".hero").offsetHeight-40,behavior:"smooth"})}
+</script>
+<script>
+/* ---------- THE PULSE: owned motif, data-driven ---------- */
+const pulseCv=$("#pulse"), pctx=pulseCv.getContext("2d");
+let pulsePhase=0; const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function ecg(t){ /* one heartbeat cycle, t in [0,1) */
+  if(t<.10)return Math.sin(t/.10*Math.PI)*.10;            /* P wave */
+  if(t<.16)return 0;
+  if(t<.20)return -(t-.16)/.04*.16;                       /* Q dip */
+  if(t<.26)return -.16+((t-.20)/.06)*1.16;                /* R spike */
+  if(t<.32)return 1-((t-.26)/.06)*1.30;                   /* S drop */
+  if(t<.38)return -.30+((t-.32)/.06)*.30;
+  if(t<.55)return Math.sin((t-.38)/.17*Math.PI)*.22;      /* T wave */
+  return 0;
+}
+function drawPulse(){
+  const dpr=window.devicePixelRatio||1,W=pulseCv.clientWidth,H=pulseCv.clientHeight;
+  if(pulseCv.width!==W*dpr){pulseCv.width=W*dpr;pulseCv.height=H*dpr}
+  pctx.setTransform(dpr,0,0,dpr,0,0);pctx.clearRect(0,0,W,H);
+  const c=counts(S.monitors,S.incidents);
+  const lat=S.monitors.flatMap(latencies), p50=lat.length?pctile(lat,50):250;
+  const amp=Math.max(.45,Math.min(1.15,p50/420));          /* slower systems beat taller */
+  const mid=H*.58, scale=H*.46*amp, beatPx=175;
+  /* hairline grid */
+  pctx.strokeStyle="rgba(17,19,16,.10)";pctx.lineWidth=1;
+  for(let gx=0;gx<W;gx+=42){pctx.beginPath();pctx.moveTo(gx,8);pctx.lineTo(gx,H-8);pctx.stroke()}
+  pctx.strokeStyle="rgba(17,19,16,.28)";pctx.beginPath();pctx.moveTo(0,mid);pctx.lineTo(W,mid);pctx.stroke();
+  /* trace: flat red segments proportional to down share */
+  const flatShare=c.total?c.down/c.total:0;
+  pctx.lineWidth=3;pctx.lineJoin="miter";pctx.lineCap="square";
+  let prev=null;
+  for(let px=0;px<=W;px+=3){
+    const cyc=((px+pulsePhase)%beatPx)/beatPx;
+    const beatIdx=Math.floor((px+pulsePhase)/beatPx);
+    const isFlat=flatShare>0&&(beatIdx%Math.max(2,Math.round(1/flatShare))===0);
+    const jitter=c.degraded?Math.sin(px*.11+pulsePhase*.05)*3:0;
+    const y=isFlat?mid:mid-ecg(cyc)*scale+jitter*(cyc>.38&&cyc<.55?1:.3);
+    if(prev){
+      pctx.strokeStyle=isFlat||prev.flat?"#E63A1E":"#111310";
+      pctx.beginPath();pctx.moveTo(prev.x,prev.y);pctx.lineTo(px,y);pctx.stroke();
+    }
+    prev={x:px,y,flat:isFlat};
+  }
+  /* live head dot */
+  if(prev){pctx.fillStyle="#E63A1E";pctx.beginPath();pctx.arc(W-4,prev.y,5,0,7);pctx.fill()}
+  if(!reduced){pulsePhase+=2.1;requestAnimationFrame(drawPulse)}
+}
+addEventListener("resize",()=>{if(reduced)drawPulse();const m=sel();if(m)drawChart(m)});
+
+/* ---------- drawer / add monitor ---------- */
+function openDrawer(){$("#drawer").classList.add("on");$("#scrim").classList.add("on");$("#drawer").setAttribute("aria-hidden","false");setTimeout(()=>$("#fName").focus(),80)}
+function closeDrawer(){$("#drawer").classList.remove("on");$("#scrim").classList.remove("on");$("#drawer").setAttribute("aria-hidden","true");$("#formErr").classList.remove("on")}
+function submitMonitor(){
+  const v=validateMonitor($("#fName").value,$("#fUrl").value,S.monitors);
+  const err=$("#formErr");
+  if(v.err){err.textContent=v.err;err.classList.add("on");return}
+  err.classList.remove("on");
+  const m={id:uid(),name:v.name,url:v.url,interval:+$("#fInt").value,slow:+$("#fSlow").value,slo:+$("#fSlo").value,
+    paused:false,maintenance:false,checks:[],consecFail:0,checking:false,lastCheck:null,nextCheck:now(),demo:false};
+  S.monitors.unshift(m);S.selected=m.id;save();closeDrawer();setView("monitors");render();
+  $("#fName").value="";$("#fUrl").value="";
+  toast("Watching "+m.name+" — first probe running");probe(m,true);
+}
+$("#newTop").onclick=openDrawer;$("#newTop2").onclick=openDrawer;
+$("#drawerX").onclick=closeDrawer;$("#drawerCancel").onclick=closeDrawer;$("#scrim").onclick=closeDrawer;
+$("#drawerSave").onclick=submitMonitor;
+$("#newForm").addEventListener("submit",e=>{e.preventDefault();submitMonitor()});
+$("#checkAllTop").onclick=probeAll;
+
+/* ---------- toolbar ---------- */
+$("#q").addEventListener("input",e=>{query=e.target.value;renderRows()});
+$$("#filterSeg button").forEach(b=>b.onclick=()=>{filter=b.dataset.f;$$("#filterSeg button").forEach(x=>x.classList.toggle("on",x===b));renderRows()});
+$("#sortSel").onchange=e=>{sortBy=e.target.value;renderRows()};
+$$("nav.main button").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+
+/* ---------- alerts / data ---------- */
+$("#saveWebhook").onclick=()=>{S.webhook=$("#webhook").value.trim();save();toast(S.webhook?"Webhook saved":"Webhook cleared")};
+$("#testWebhook").onclick=async()=>{S.webhook=$("#webhook").value.trim();save();
+  if(!S.webhook)return toast("Paste a webhook URL first");
+  const r=await sendWebhook("test",null,true);toast(r.ok?"Test ping sent (no-cors: delivery unconfirmed by design)":"Test failed: "+r.err)};
+$("#notifyBtn").onclick=async()=>{if(!("Notification"in window))return toast("Notifications not supported here");
+  const p=await Notification.requestPermission();render();toast("Notification permission: "+p);
+  if(p==="granted")notify("Vigil","Notifications on. Down and recovery alerts will land here.")};
+$("#engineBtn").onclick=()=>{engineOn=!engineOn;render();toast("Probe engine "+(engineOn?"resumed":"paused"))};
+function download(name,content,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+$("#exportJson").onclick=()=>{download("vigil-export.json",JSON.stringify({app:"vigil",version:3,exportedAt:new Date().toISOString(),...S},null,2),"application/json");toast("Workspace exported as JSON")};
+$("#exportCsv").onclick=()=>{
+  const rows=[["monitor","url","timestamp","ok","latency_ms","slow","demo"]];
+  S.monitors.forEach(m=>m.checks.forEach(c=>rows.push([m.name,m.url,new Date(c.t).toISOString(),c.ok,c.ms??"",c.slow,!!c.demo])));
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+  download("vigil-probes.csv",csv,"text/csv");toast("Probe history exported as CSV")};
+$("#importBtn").onclick=()=>$("#importFile").click();
+$("#importFile").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(txt=>{try{const d=JSON.parse(txt);
+    if(!Array.isArray(d.monitors)||!d.monitors.length)throw new Error("no monitors");
+    d.monitors.forEach(m=>{if(!m.name||!m.url||!Array.isArray(m.checks))throw new Error("bad monitor shape")});
+    S={monitors:d.monitors,incidents:Array.isArray(d.incidents)?d.incidents:[],selected:d.monitors[0].id,webhook:d.webhook||""};
+    S.monitors.forEach(m=>{m.checking=false;m.nextCheck=now()+5000});
+    save();render();toast("Imported "+S.monitors.length+" monitors");
+  }catch(err){toast("Import failed: "+err.message)}});
+  e.target.value="";
+});
+$("#resetBtn").onclick=()=>{if(!confirm("Reset to the demo workspace? Your monitors and history will be replaced."))return;
+  S=seed();save();render();toast("Demo workspace restored — seed history is labelled DEMO")};
+$("#copyStatus").onclick=async()=>{
+  const c=counts(S.monitors,S.incidents),[w1,w2]=headlineFor(c);
+  const txt="VIGIL STATUS — "+w1+" "+w2+". ("+fmtDay(now())+")\n"+
+    S.monitors.map(m=>{const s=stateOf(m),up=uptimeOf(m);return"• "+m.name+": "+s.toUpperCase()+(up!=null?" · uptime "+up.toFixed(2)+"%":"")+(m.demo?" · demo seed":"")}).join("\n")+
+    "\n"+c.open+" open incident(s). Browser-probed; demo history labelled.";
+  try{await navigator.clipboard.writeText(txt);toast("Status summary copied")}catch{toast("Copy blocked by browser")}};
+
+/* ---------- command palette ---------- */
+function paletteData(){
+  const cmds=[
+    {label:"Add monitor",hint:"N",run:openDrawer},
+    {label:"Probe all monitors now",hint:"engine",run:probeAll},
+    {label:"Probe selected monitor",hint:"R",run:()=>{const m=sel();if(m)probe(m,true)}},
+    {label:"Go to monitors",hint:"1",run:()=>setView("monitors")},
+    {label:"Go to incidents",hint:"2",run:()=>setView("incidents")},
+    {label:"Go to status page",hint:"3",run:()=>setView("status")},
+    {label:"Go to alerts & data",hint:"4",run:()=>setView("alerts")},
+    {label:"Export workspace JSON",hint:"data",run:()=>$("#exportJson").click()},
+    {label:"Export probe CSV",hint:"data",run:()=>$("#exportCsv").click()},
+    {label:(engineOn?"Pause":"Resume")+" probe engine",hint:"engine",run:()=>$("#engineBtn").click()},
+  ];
+  const mons=S.monitors.map(m=>({label:m.name,hint:stateOf(m)+" · inspect",run:()=>{S.selected=m.id;save();setView("monitors");render()}}));
+  return[...cmds,...mons];
+}
+function renderPalette(){
+  const q=$("#palInput").value.toLowerCase();
+  palItems=paletteData().filter(i=>i.label.toLowerCase().includes(q));
+  palIdx=Math.min(palIdx,Math.max(0,palItems.length-1));
+  $("#palList").innerHTML=palItems.length?palItems.map((i,n)=>
+    `<button class="pal-item${n===palIdx?" cur":""}" data-n="${n}"><span>${esc(i.label)}</span><small>${esc(i.hint)}</small></button>`).join("")
+    :'<div class="pal-item"><span>No matching command.</span><small>esc</small></div>';
+  $$("#palList .pal-item[data-n]").forEach(b=>b.onclick=()=>{closePalette();palItems[+b.dataset.n].run()});
+}
+function openPalette(){$("#palette").classList.add("on");$("#palInput").value="";palIdx=0;renderPalette();setTimeout(()=>$("#palInput").focus(),40)}
+function closePalette(){$("#palette").classList.remove("on")}
+$("#cmdBtn").onclick=openPalette;
+$("#palette").addEventListener("click",e=>{if(e.target.id==="palette")closePalette()});
+$("#palInput").addEventListener("input",()=>{palIdx=0;renderPalette()});
+$("#palInput").addEventListener("keydown",e=>{
+  if(e.key==="ArrowDown"){e.preventDefault();palIdx=Math.min(palItems.length-1,palIdx+1);renderPalette()}
+  else if(e.key==="ArrowUp"){e.preventDefault();palIdx=Math.max(0,palIdx-1);renderPalette()}
+  else if(e.key==="Enter"&&palItems[palIdx]){closePalette();palItems[palIdx].run()}
+});
+
+/* ---------- keyboard ---------- */
+addEventListener("keydown",e=>{
+  const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"");
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#palette").classList.contains("on")?closePalette():openPalette();return}
+  if(e.key==="Escape"){closePalette();closeDrawer();return}
+  if(typing)return;
+  const k=e.key.toLowerCase();
+  if(k==="n")openDrawer();
+  else if(k==="/"){e.preventDefault();setView("monitors");$("#q").focus()}
+  else if(k==="r"){const m=sel();if(m)probe(m,true)}
+  else if(k==="1")setView("monitors");else if(k==="2")setView("incidents");
+  else if(k==="3")setView("status");else if(k==="4")setView("alerts");
+});
+
+/* ---------- scheduler + clock ---------- */
+setInterval(()=>{
+  $("#clock").textContent=new Date().toLocaleTimeString([],{hour12:false});
+  const due=S.monitors.filter(m=>!m.paused&&!m.checking);
+  const next=due.length?Math.min(...due.map(m=>m.nextCheck)):null;
+  $("#mNext").innerHTML=engineOn&&next?Math.max(0,Math.round((next-now())/1000))+"s <small>countdown</small>":"—";
+  if(engineOn)S.monitors.forEach(m=>{if(!m.paused&&!m.checking&&now()>=m.nextCheck)probe(m)});
+},1000);
+$("#heroDate").textContent=new Date().toLocaleDateString([],{weekday:"short",day:"2-digit",month:"short",year:"numeric"}).toUpperCase();
+
+/* ---------- init ---------- */
+render(); drawPulse();
+if(location.hash==="#status")setView("status");
+if(location.hash==="#incidents")setView("incidents");
+if(location.hash==="#alerts")setView("alerts");
+
+/* ---------- self-test (?selftest runs the suite 20x) ---------- */
+function runSuite(){
+  const out=[];const t=(name,cond)=>out.push([name,!!cond]);
+  t("esc neutralises XSS",esc('<img src=x onerror="1">')==="&lt;img src=x onerror=&quot;1&quot;&gt;");
+  t("pctile p50",pctile([10,20,30,40,50],50)===30);
+  t("pctile p95",pctile(Array.from({length:100},(_,i)=>i+1),95)===95);
+  t("pctile empty",pctile([],50)===null);
+  t("fmtMs ms+s",fmtMs(240)==="240ms"&&fmtMs(1500)==="1.50s"&&fmtMs(null)==="—");
+  const base={paused:false,maintenance:false,consecFail:0,checks:[{t:1,ms:100,ok:true,slow:false}]};
+  t("state up",stateOf(base)==="up");
+  t("state slow=degraded",stateOf({...base,checks:[{t:1,ms:2000,ok:true,slow:true}]})==="degraded");
+  t("1 fail unconfirmed",stateOf({...base,consecFail:1,checks:[{t:1,ms:null,ok:false,slow:false}]})==="degraded");
+  t("2 fails = down",stateOf({...base,consecFail:2})==="down");
+  t("paused wins",stateOf({...base,paused:true,consecFail:5})==="paused");
+  t("maintenance state",stateOf({...base,maintenance:true})==="maintenance");
+  t("pending no checks",stateOf({...base,checks:[]})==="pending");
+  t("uptime math",uptimeOf({checks:[{ok:true},{ok:true},{ok:false},{ok:true}]})===75);
+  const slo=sloInfo({slo:99.9,checks:Array.from({length:1000},(_,i)=>({ok:i>0}))});
+  t("SLO allowance",Math.abs(slo.allowed-1)<.001&&slo.fails===1&&!slo.breached);
+  t("SLO breach",sloInfo({slo:99.9,checks:[{ok:false},{ok:false}]}).breached);
+  t("validate ok + scheme add",validateMonitor("X","example.com",[]).url==="https://example.com");
+  t("validate rejects junk URL",!!validateMonitor("X","ht!tp://[",[]).err);
+  t("validate rejects empty name",!!validateMonitor("","https://a.com",[]).err);
+  t("duplicate URL rejected",!!validateMonitor("Y","https://example.com/",[{name:"X",url:"https://example.com"}]).err);
+  t("headline quiet",headlineFor({total:3,down:0,degraded:0}).join(" ")==="ALL QUIET");
+  t("headline down",headlineFor({total:3,down:1,degraded:0}).join(" ")==="ONE DOWN");
+  t("headline empty",headlineFor({total:0,down:0,degraded:0}).join(" ")==="NOTHING WATCHED");
+  const sd=seed();
+  t("seed labelled demo",sd.monitors.every(m=>m.demo&&m.checks.every(c=>c.demo)));
+  t("seed has monitors",sd.monitors.length>=4);
+  t("counts sum",(()=>{const c=counts(sd.monitors,[]);return c.up+c.down+c.degraded+c.paused===c.total})());
+  t("ecg spike > baseline",ecg(.26)>0.9&&Math.abs(ecg(.8))<.01);
+  t("normalizeUrl keeps https",normalizeUrl("https://a.com")==="https://a.com");
+  t("dur formats",dur(65000)==="1m 5s"&&dur(3600000)==="1h 0m");
+  t("DOM ledger rendered",document.querySelectorAll("#rows .row").length>0);
+  t("DOM inspector rendered",!!document.querySelector("#inspector .insp-name"));
+  t("DOM pulse canvas sized",pulseCv.clientWidth>300);
+  t("palette data non-empty",paletteData().length>=10);
+  return out;
+}
+if(location.search.includes("selftest")){
+  let rounds=0,totalPass=0,total=0,fails=[];
+  for(let r=0;r<20;r++){const res=runSuite();rounds++;total+=res.length;totalPass+=res.filter(x=>x[1]).length;
+    fails=res.filter(x=>!x[1]).map(x=>x[0])}
+  const el=$("#selftest");el.style.display="block";
+  el.textContent="VIGIL SELFTEST rounds="+rounds+" assertions="+(total/rounds)+" pass="+totalPass+"/"+total+(fails.length?" FAIL: "+fails.join(", "):" ALL PASS");
+  document.title="SELFTEST "+totalPass+"/"+total;
+}
+
+</script>
+</body>
+</html>
